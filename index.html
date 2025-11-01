@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic Tac Toe — Play & Earn (Demo)</title>
+  <meta name="description" content="Tic Tac Toe game with banner and rewarded ad placeholders (demo). Replace ad IDs with your own." />
+  <style>
+    /* ====== Basic reset & layout ====== */
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#06b6d4; --muted:#94a3b8;
+      --size: min(12vmin, 80px);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;
+      background: linear-gradient(180deg,#071027 0%, #082033 100%);
+      color:#e6eef6; display:flex; min-height:100vh; align-items:center; justify-content:center;
+      padding:20px;
+    }
+    .container{
+      width:100%; max-width:980px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+      border-radius:14px; padding:18px; box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+      display:grid; grid-template-columns: 1fr 340px; gap:18px;
+    }
+
+    /* Mobile layout */
+    @media (max-width:900px){
+      .container{grid-template-columns:1fr; padding:14px}
+      .side{order:2}
+      .main{order:1}
+      :root{--size:min(16vmin,64px)}
+    }
+
+    /* ====== Main game card ====== */
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.015));
+          border-radius:12px; padding:16px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.02);}
+    .header{display:flex; align-items:center; justify-content:space-between; gap:12px}
+    h1{font-size:20px; margin:0}
+    .muted{color:var(--muted); font-size:13px}
+
+    /* Board */
+    .board{
+      width:100%; max-width:420px; aspect-ratio:1/1; display:grid;
+      grid-template-columns: repeat(3,1fr); gap:8px; margin:16px 0; justify-self:center;
+    }
+    .cell{
+      background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.02));
+      border-radius:10px; display:flex; align-items:center; justify-content:center;
+      font-size:calc(var(--size) * 0.9); cursor:pointer; user-select:none;
+      transition: transform .12s ease, background .12s;
+      box-shadow: 0 6px 18px rgba(2,6,23,0.6);
+    }
+    .cell:active{transform:scale(.98)}
+    .cell.x{color:#f97316}
+    .cell.o{color:#60a5fa}
+
+    .controls{display:flex; gap:8px; flex-wrap:wrap}
+    .btn{
+      background:transparent; border:1px solid rgba(255,255,255,0.06);
+      padding:8px 12px; border-radius:10px; color:inherit; cursor:pointer;
+      font-weight:600; min-width:110px; text-align:center;
+    }
+    .btn.primary{background:linear-gradient(90deg,var(--accent),#7c3aed); color:#021226; border:none}
+    .small{font-size:13px; padding:6px 8px; min-width:80px}
+
+    /* Side panel */
+    .side .stats{display:flex; gap:12px; margin-top:12px; flex-wrap:wrap}
+    .stat{background:rgba(255,255,255,0.02); padding:10px; border-radius:8px; width:120px; text-align:center}
+    .stat h3{margin:0; font-size:18px}
+    .ad-slot{margin:12px 0; display:flex; align-items:center; justify-content:center; min-height:60px}
+    .ad-note{font-size:12px; color:var(--muted); text-align:center}
+
+    footer{grid-column:1/-1; text-align:center; margin-top:12px; color:var(--muted); font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="container" role="application">
+    <!-- MAIN: Game -->
+    <main class="main card">
+      <div class="header">
+        <div>
+          <h1>Tic Tac Toe</h1>
+          <div class="muted">Two players — play locally. Try a rewarded ad to earn an undo!</div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="undoBtn">Undo</button>
+          <button class="btn primary" id="newGameBtn">New Game</button>
+        </div>
+      </div>
+
+      <div id="board" class="board" aria-label="Tic tac toe board">
+        <!-- 9 cells injected by JS -->
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div class="muted" id="status">Next: X</div>
+        <div class="muted" id="scoreText">Score — X: 0 | O: 0 | Draws: 0</div>
+      </div>
+    </main>
+
+    <!-- SIDE: Score, Ads -->
+    <aside class="side">
+      <div class="card" style="padding:14px;">
+        <h2 style="margin:0 0 8px 0">Scoreboard</h2>
+        <div class="stats">
+          <div class="stat"><div class="muted">Player X</div><h3 id="scoreX">0</h3></div>
+          <div class="stat"><div class="muted">Player O</div><h3 id="scoreO">0</h3></div>
+          <div class="stat"><div class="muted">Draws</div><h3 id="scoreD">0</h3></div>
+        </div>
+
+        <!-- Banner ad slot -->
+        <div class="ad-slot card" aria-hidden="false" id="bannerAdSlot">
+          <!-- ====== AdSense banner sample: replace data-ad-client & data-ad-slot ======
+               NOTE: AdSense may require site verification & approval before serving real ads. ====== -->
+          <!-- Replace ca-pub-XXXXXXXXXXXX with your publisher ID -->
+          <!-- Example AdSense snippet (asynchronous) -->
+          <ins class="adsbygoogle"
+               style="display:block; max-width:320px; width:100%; height:60px;"
+               data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+               data-ad-slot="1234567890"
+               data-ad-format="auto"
+               data-full-width-responsive="true"></ins>
+        </div>
+
+        <div style="margin-top:10px">
+          <button id="watchRewardBtn" class="btn small">Watch Rewarded Ad</button>
+          <div class="ad-note" style="margin-top:8px">Watch a short ad to earn 1 undo (demo).</div>
+        </div>
+      </div>
+
+      <!-- Another small info card -->
+      <div class="card" style="padding:12px; margin-top:12px">
+        <div class="muted">Tip:</div>
+        <p style="margin:8px 0 0">On desktop use clicks. On mobile use taps. To make real money from site, set up AdSense & Ad Manager properly and replace the placeholders below.</p>
+      </div>
+    </aside>
+
+    <footer>
+      Demo Tic Tac Toe • Replace ad IDs before publishing • This page contains sample ad placeholders only.
+    </footer>
+  </div>
+
+  <!-- ====== Load AdSense (optional) ======
+       Only include this when you have a valid AdSense account.
+       If you do not have AdSense, leave this commented to avoid console errors.
+  -->
+  <!--
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX"
+          crossorigin="anonymous"></script>
+  <script>
+    (adsbygoogle = window.adsbygoogle || []).push({});
+  </script>
+  -->
+
+  <!-- ====== Google Publisher Tag (GPT) - for Rewarded web ads sample ======
+       This uses Google Publisher Tag which is used with Google Ad Manager for web rewarded ads.
+       You need to configure a rewarded ad unit in Google Ad Manager and replace YOUR_AD_UNIT_PATH.
+       See: Google Ad Manager rewarded web API docs. :contentReference[oaicite:2]{index=2}
+  -->
+  <script async src="https://securepubads.g.doubleclick.net/tag/js/gpt.js"></script>
+  <script>
+    // Rewarded ad state & initialization
+    window.gptRewardedReady = false;
+    window.rewardedSlot = null;
+
+    function initRewardedAd() {
+      if (!window.googletag || !googletag.apiReady) {
+        console.warn('GPT not ready yet.');
+        return;
+      }
+
+      googletag.cmd = googletag.cmd || [];
+      googletag.cmd.push(function() {
+        // Replace '/1234567/web_rewarded_demo' with your Ad Manager ad unit path
+        window.rewardedSlot = googletag.defineOutOfPageSlot('/1234567/YOUR_AD_UNIT_PATH', googletag.enums.OutOfPageFormat.REWARDED);
+        if (window.rewardedSlot) {
+          window.rewardedSlot.addService(googletag.pubads());
+
+          googletag.pubads().addEventListener('rewardedSlotReady', function(event) {
+            // event.slot will be set when the slot is ready to be shown
+            if (event.slot === window.rewardedSlot) {
+              window.gptRewardedReady = true;
+              console.log('Rewarded slot ready');
+            }
+          });
+
+          googletag.pubads().addEventListener('rewardedSlotClosed', function(event) {
+            if (event.slot === window.rewardedSlot) {
+              window.gptRewardedReady = false;
+              // Reward validation handled server-side in ADManager usually
+              console.log('Rewarded closed');
+            }
+          });
+
+          // Enable single request mode etc
+          googletag.pubads().enableSingleRequest();
+          googletag.enableServices();
+
+          // Request the rewarded ad
+          window.rewardedSlot.getRewardedAdAsync && window.rewardedSlot.getRewardedAdAsync().then(() => {
+            // some publishers use getRewardedAdAsync; readiness signalled via event above
+            console.log('Requested rewarded ad (async)');
+          }).catch(err => {
+            console.warn('Rewarded request failed:', err);
+          });
+        } else {
+          console.warn('Could not define rewarded slot — check ad unit path and configuration in Ad Manager.');
+        }
+      });
+    }
+
+    // Call init on load (we also allow manual retry)
+    window.addEventListener('load', function(){ setTimeout(initRewardedAd, 800); });
+  </script>
+
+  <script>
+    /*****************************
+     * Tic Tac Toe Game Logic
+     *****************************/
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const scoreXEl = document.getElementById('scoreX');
+    const scoreOEl = document.getElementById('scoreO');
+    const scoreDEl = document.getElementById('scoreD');
+    const undoBtn = document.getElementById('undoBtn');
+    const newGameBtn = document.getElementById('newGameBtn');
+    const watchRewardBtn = document.getElementById('watchRewardBtn');
+
+    let state = {
+      cells: Array(9).fill(null),
+      xIsNext: true,
+      history: [],
+      scores: {X:0, O:0, D:0}
+    };
+
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      state.cells.forEach((v,i) => {
+        const div = document.createElement('div');
+        div.className = 'cell' + (v ? (' ' + v.toLowerCase()) : '');
+        div.setAttribute('data-index', i);
+        div.setAttribute('role','button');
+        div.setAttribute('aria-label', `Cell ${i+1}`);
+        div.textContent = v ? v : '';
+        div.addEventListener('click', onCellClick);
+        boardEl.appendChild(div);
+      });
+      updateStatus();
+    }
+
+    function onCellClick(e) {
+      const idx = +e.currentTarget.getAttribute('data-index');
+      if (state.cells[idx] || calculateWinner(state.cells)) return;
+      // Save history for undo
+      state.history.push(state.cells.slice());
+      state.cells[idx] = state.xIsNext ? 'X' : 'O';
+      state.xIsNext = !state.xIsNext;
+      const winner = calculateWinner(state.cells);
+      if (winner) {
+        // update score
+        if (winner === 'DRAW') state.scores.D++;
+        else state.scores[winner]++;
+        updateScoreboard();
+      }
+      renderBoard();
+    }
+
+    function calculateWinner(cells) {
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for (let [a,b,c] of lines) {
+        if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) return cells[a];
+      }
+      if (cells.every(Boolean)) return 'DRAW';
+      return null;
+    }
+
+    function updateStatus() {
+      const winner = calculateWinner(state.cells);
+      if (winner) {
+        statusEl.textContent = (winner === 'DRAW') ? 'Game ended in a draw' : `Winner: ${winner}`;
+      } else {
+        statusEl.textContent = `Next: ${state.xIsNext ? 'X' : 'O'}`;
+      }
+      document.getElementById('scoreText').textContent = `Score — X: ${state.scores.X} | O: ${state.scores.O} | Draws: ${state.scores.D}`;
+    }
+
+    function updateScoreboard() {
+      scoreXEl.textContent = state.scores.X;
+      scoreOEl.textContent = state.scores.O;
+      scoreDEl.textContent = state.scores.D;
+    }
+
+    function newGame() {
+      state.cells = Array(9).fill(null);
+      state.xIsNext = true;
+      state.history = [];
+      renderBoard();
+    }
+
+    function undoMove() {
+      if (!state.history.length) {
+        alert('No moves to undo.');
+        return;
+      }
+      state.cells = state.history.pop();
+      state.xIsNext = !state.xIsNext;
+      renderBoard();
+    }
+
+    // Hook buttons
+    newGameBtn.addEventListener('click', newGame);
+    undoBtn.addEventListener('click', undoMove);
+
+    // Reward flow: when user watches ad, call undoMove() once as reward
+    watchRewardBtn.addEventListener('click', function(){
+      // If GPT rewarded is ready, show it
+      if (window.gptRewardedReady && window.rewardedSlot && window.rewardedSlot.show) {
+        try {
+          // Show rewarded ad, then give reward when closed/earned
+          window.rewardedSlot.show().then(() => {
+            // In many setups rewardedSlot.show() resolves after completion
+            console.log('Rewarded ad shown (promise resolved). Grant reward.');
+            undoMove(); // reward: undo available
+            alert('You earned 1 undo!');
+            // Re-init or request next ad
+            initRewardedAd();
+          }).catch(err => {
+            console.warn('Show failed', err);
+            alert('Could not show the ad. Make sure ad unit is configured and you are using test inventory.');
+          });
+        } catch (err) {
+          console.warn('Show error', err);
+          alert('Ad show not supported in this environment.');
+        }
+      } else {
+        // Fallback / friendly instruction
+        alert('Rewarded ads not ready. To enable rewarded ads on web:\n1) Set up a rewarded ad unit in Google Ad Manager.\n2) Replace YOUR_AD_UNIT_PATH in the script.\n3) Use test inventory first. See Ad Manager docs.');
+      }
+    });
+
+    // INIT
+    renderBoard();
+
+    // Optional: attempt to create a couple of demo cells to show UI on tiny screens
+    window.addEventListener('DOMContentLoaded', () => {
+      // If you included AdSense script, push adsbygoogle
+      if (window.adsbygoogle) {
+        try { (adsbygoogle = window.adsbygoogle || []).push({}); } catch(e){}
+      }
+    });
+
+    // Expose simple debug
+    window._ticTacToeState = state;
+  </script>
+</body>
+</html>
